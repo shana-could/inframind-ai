@@ -1,0 +1,5 @@
+fastapi==0.165.0
+uvicorn[standard]
+boto3==1.44.12
+python-dotenv==1.2.4
+groq==1.7.0

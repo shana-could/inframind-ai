@@ -24,3 +24,16 @@ dist-ssr
 *.sw?
 
 .env
+
+# Backend security
+backend/.env
+backend/.env.*
+backend/venv/
+backend/__pycache__/
+backend/*.log
+
+# Terraform generated files
+backend/terraform/.terraform/
+backend/terraform/*.tfstate
+backend/terraform/*.tfstate.*
+backend/terraform/*.tfvars
