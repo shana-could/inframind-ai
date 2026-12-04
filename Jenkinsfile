@@ -22,27 +22,47 @@ pipeline {
                     test -f package.json
                     test -f backend/main.py
                     test -f Jenkinsfile
+                    test -f Dockerfile
+                    test -f backend/Dockerfile
+                    test -f nginx.conf
 
-                    echo "All required project files found!"
+                    echo "All required files found!"
                 '''
+            }
+        }
+
+        stage('Build Frontend Docker Image') {
+            steps {
+                sh '''
+                    docker build -t inframind-frontend:latest .
+                '''
+            }
+        }
+
+        stage('Build Backend Docker Image') {
+            steps {
+                dir('backend') {
+                    sh '''
+                        docker build -t inframind-backend:latest .
+                    '''
+                }
             }
         }
 
         stage('Pipeline Success') {
             steps {
-                echo 'InfraMind AI CI pipeline completed successfully!'
-                echo 'GitHub integration verified.'
+                echo 'InfraMind AI Docker images built successfully!'
             }
         }
     }
 
     post {
         success {
-            echo 'InfraMind AI CI Pipeline: SUCCESS!'
+            echo 'InfraMind AI CI/CD Pipeline: SUCCESS!'
         }
 
         failure {
-            echo 'InfraMind AI CI Pipeline: FAILED. Check the console output.'
+            echo 'Pipeline failed. Check the console output.'
         }
 
         always {
