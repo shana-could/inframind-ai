@@ -1,0 +1,30 @@
+
+# Environment variables and secrets
+.env
+.env.*
+backend/.env
+backend/.env.*
+
+# Node dependencies
+node_modules/
+
+# Python cache and virtual environments
+__pycache__/
+*.pyc
+venv/
+backend/venv/
+
+# Git files
+.git/
+.gitignore
+
+# Build output
+dist/
+
+# Logs
+*.log
+
+# Terraform generated files and state
+backend/terraform/.terraform/
+backend/terraform/*.tfstate
+backend/terraform/*.tfstate.*
