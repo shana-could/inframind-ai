@@ -49,9 +49,29 @@ pipeline {
             }
         }
 
+        stage('Test AWS SSH Connection') {
+            steps {
+                withCredentials([
+                    sshUserPrivateKey(
+                        credentialsId: 'aws-ec2-ssh',
+                        keyFileVariable: 'SSH_KEY',
+                        usernameVariable: 'SSH_USER'
+                    )
+                ]) {
+                    sh '''
+                        ssh -o StrictHostKeyChecking=accept-new \
+                            -i "$SSH_KEY" \
+                            "$SSH_USER@3.107.78.135" \
+                            "hostname && echo AWS SSH connection successful!"
+                    '''
+                }
+            }
+        }
+
         stage('Pipeline Success') {
             steps {
                 echo 'InfraMind AI Docker images built successfully!'
+                echo 'AWS SSH connection verified!'
             }
         }
     }
