@@ -61,8 +61,41 @@ pipeline {
                     sh '''
                         ssh -o StrictHostKeyChecking=accept-new \
                             -i "$SSH_KEY" \
-                            "$SSH_USER@3.107.78.135" \
+                            ubuntu@3.107.78.135 \
                             "hostname && echo AWS SSH connection successful!"
+                    '''
+                }
+            }
+        }
+
+        stage('Transfer Docker Images to AWS') {
+            steps {
+                withCredentials([
+                    sshUserPrivateKey(
+                        credentialsId: 'aws-ec2-ssh',
+                        keyFileVariable: 'SSH_KEY',
+                        usernameVariable: 'SSH_USER'
+                    )
+                ]) {
+                    sh '''
+                        set -e
+                        trap 'rm -f inframind-images.tar' EXIT
+
+                        echo "Creating Docker image archive..."
+
+                        docker save \
+                            inframind-frontend:latest \
+                            inframind-backend:latest \
+                            -o inframind-images.tar
+
+                        echo "Transferring Docker images to AWS EC2..."
+
+                        scp -o StrictHostKeyChecking=accept-new \
+                            -i "$SSH_KEY" \
+                            inframind-images.tar \
+                            ubuntu@3.107.78.135:/home/ubuntu/
+
+                        echo "Docker images transferred successfully!"
                     '''
                 }
             }
@@ -72,6 +105,7 @@ pipeline {
             steps {
                 echo 'InfraMind AI Docker images built successfully!'
                 echo 'AWS SSH connection verified!'
+                echo 'Docker images transferred to AWS EC2!'
             }
         }
     }
