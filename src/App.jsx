@@ -13,6 +13,8 @@ function App() {
 
   const [ec2Data, setEc2Data] = useState(null);
   const [s3Data, setS3Data] = useState(null);
+  const [rdsData, setRdsData] = useState(null);
+  const [vpcData, setVpcData] = useState(null);
   const [awsLoading, setAwsLoading] = useState(false);
   const [awsError, setAwsError] = useState("");
 
@@ -42,40 +44,45 @@ function App() {
     ].slice(0, 8));
   };
 
-  // Fetch AWS resources
+  // Fetch live AWS resources from the FastAPI backend
   const fetchAWSData = async () => {
     setAwsLoading(true);
     setAwsError("");
 
     try {
-      const [ec2Response, s3Response] = await Promise.all([
-        fetch(`${API_BASE_URL}/aws/ec2`),
-        fetch(`${API_BASE_URL}/aws/s3`),
-      ]);
+      const endpoints = ["ec2", "s3", "rds", "vpc"];
+      const responses = await Promise.all(
+        endpoints.map((service) => fetch(`${API_BASE_URL}/aws/${service}`))
+      );
 
-      if (!ec2Response.ok || !s3Response.ok) {
-        throw new Error("Unable to fetch AWS data.");
+      if (responses.some((response) => !response.ok)) {
+        throw new Error("Unable to fetch AWS data. Check the backend connection.");
       }
 
-      const ec2 = await ec2Response.json();
-      const s3 = await s3Response.json();
+      const [ec2, s3, rds, vpc] = await Promise.all(
+        responses.map((response) => response.json())
+      );
 
-      if (ec2.status !== "success" || s3.status !== "success") {
-        throw new Error("AWS returned an error.");
+      const results = [ec2, s3, rds, vpc];
+      const failedResult = results.find((result) => result.status !== "success");
+      if (failedResult) {
+        throw new Error(failedResult.message || "AWS returned an error.");
       }
 
       setEc2Data(ec2);
       setS3Data(s3);
+      setRdsData(rds);
+      setVpcData(vpc);
     } catch (error) {
-      setAwsError(error.message);
+      setAwsError(error.message || "Could not load AWS resources.");
     } finally {
       setAwsLoading(false);
     }
   };
 
-  // Load AWS data when opening Cloud Infrastructure
+  // Load AWS data when the dashboard opens or Cloud Infrastructure is selected
   useEffect(() => {
-    if (activePage === "Cloud Infrastructure") {
+    if (activePage === "Overview" || activePage === "Cloud Infrastructure") {
       fetchAWSData();
     }
   }, [activePage]);
@@ -310,7 +317,7 @@ function App() {
                   <div className="section-heading">
                     <div>
                       <h2>Infrastructure Resources</h2>
-                      <p>Cloud resource overview · Demo data</p>
+                      <p>Live resource information from your connected AWS account</p>
                     </div>
                   </div>
 
@@ -318,29 +325,29 @@ function App() {
                     <div className="resource-card">
                       <div className="resource-icon blue">☁</div>
                       <span>EC2 INSTANCES</span>
-                      <h2>2</h2>
-                      <small>Demo resources</small>
+                      <h2>{awsLoading ? "…" : ec2Data?.total_instances ?? "—"}</h2>
+                      <small>{awsError ? "Unable to load" : ec2Data ? "Live AWS resources" : "Waiting for AWS data"}</small>
                     </div>
 
                     <div className="resource-card">
                       <div className="resource-icon purple">▤</div>
                       <span>S3 BUCKETS</span>
-                      <h2>3</h2>
-                      <small>Demo resources</small>
+                      <h2>{awsLoading ? "…" : s3Data?.total_buckets ?? "—"}</h2>
+                      <small>{awsError ? "Unable to load" : s3Data ? "Live AWS resources" : "Waiting for AWS data"}</small>
                     </div>
 
                     <div className="resource-card">
                       <div className="resource-icon green">◈</div>
                       <span>RDS DATABASES</span>
-                      <h2>1</h2>
-                      <small>Demo resources</small>
+                      <h2>{awsLoading ? "…" : rdsData?.total_databases ?? "—"}</h2>
+                      <small>{awsError ? "Unable to load" : rdsData ? "Live AWS resources" : "Waiting for AWS data"}</small>
                     </div>
 
                     <div className="resource-card">
                       <div className="resource-icon orange">⌘</div>
                       <span>VPC NETWORKS</span>
-                      <h2>1</h2>
-                      <small>Demo resources</small>
+                      <h2>{awsLoading ? "…" : vpcData?.total_vpcs ?? "—"}</h2>
+                      <small>{awsError ? "Unable to load" : vpcData ? "Live AWS resources" : "Waiting for AWS data"}</small>
                     </div>
                   </div>
                 </div>
@@ -573,7 +580,7 @@ function App() {
                       </span>
                     ) : awsError ? (
                       <span className="feature-status">{awsError}</span>
-                    ) : ec2Data && s3Data ? (
+                    ) : ec2Data && s3Data && rdsData && vpcData ? (
                       <div>
                         <span className="feature-status">Connected</span>
 
@@ -581,9 +588,9 @@ function App() {
                           EC2 Instances: {ec2Data.total_instances}
                         </p>
 
-                        <p>
-                          S3 Buckets: {s3Data.total_buckets}
-                        </p>
+                        <p>S3 Buckets: {s3Data.total_buckets}</p>
+                        <p>RDS Databases: {rdsData.total_databases}</p>
+                        <p>VPC Networks: {vpcData.total_vpcs}</p>
 
                         <div className="ec2-details">
                           <h3>EC2 Instance Details</h3>
@@ -616,6 +623,39 @@ function App() {
                               </p>
                             </div>
                           ))}
+                        </div>
+
+                        <div className="ec2-details">
+                          <h3>S3 Bucket Details</h3>
+                          {s3Data.buckets?.length ? s3Data.buckets.map((bucket, index) => (
+                            <div className="ec2-instance-item" key={bucket.name || bucket.bucket_name || index}>
+                              <p><strong>Bucket:</strong> {bucket.name || bucket.bucket_name || "Unnamed bucket"}</p>
+                            </div>
+                          )) : <p>No S3 buckets found.</p>}
+                        </div>
+
+                        <div className="ec2-details">
+                          <h3>RDS Database Details</h3>
+                          {rdsData.databases?.length ? rdsData.databases.map((db) => (
+                            <div className="ec2-instance-item" key={db.db_identifier}>
+                              <p><strong>Identifier:</strong> {db.db_identifier}</p>
+                              <p><strong>Status:</strong> {db.status}</p>
+                              <p><strong>Engine:</strong> {db.engine}</p>
+                              <p><strong>Instance class:</strong> {db.instance_class}</p>
+                            </div>
+                          )) : <p>No RDS databases found.</p>}
+                        </div>
+
+                        <div className="ec2-details">
+                          <h3>VPC Network Details</h3>
+                          {vpcData.vpcs?.length ? vpcData.vpcs.map((vpc) => (
+                            <div className="ec2-instance-item" key={vpc.vpc_id}>
+                              <p><strong>VPC ID:</strong> {vpc.vpc_id}</p>
+                              <p><strong>CIDR:</strong> {vpc.cidr_block}</p>
+                              <p><strong>State:</strong> {vpc.state}</p>
+                              <p><strong>Default VPC:</strong> {vpc.is_default ? "Yes" : "No"}</p>
+                            </div>
+                          )) : <p>No VPC networks found.</p>}
                         </div>
                       </div>
                     ) : (
