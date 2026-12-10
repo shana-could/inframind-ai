@@ -61,7 +61,7 @@ pipeline {
                     sh '''
                         ssh -o StrictHostKeyChecking=accept-new \
                             -i "$SSH_KEY" \
-                            ubuntu@3.27.81.179 \
+                            ubuntu@52.64.212.124 \
                             "hostname && echo AWS SSH connection successful!"
                     '''
                 }
