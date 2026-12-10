@@ -93,7 +93,7 @@ pipeline {
                         scp -o StrictHostKeyChecking=accept-new \
                             -i "$SSH_KEY" \
                             inframind-images.tar \
-                            ubuntu@3.27.81.179:/home/ubuntu/
+                            ubuntu@52.64.212.124:/home/ubuntu/
 
                         echo "Docker images transferred successfully!"
                     '''
