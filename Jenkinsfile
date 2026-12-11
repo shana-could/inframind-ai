@@ -61,7 +61,7 @@ pipeline {
                     sh '''
                         ssh -o StrictHostKeyChecking=accept-new \
                             -i "$SSH_KEY" \
-                            ubuntu@3.27.81.179 \
+                            ubuntu@32.236.200.32 \
                             "hostname && echo AWS SSH connection successful!"
                     '''
                 }
@@ -93,7 +93,7 @@ pipeline {
                         scp -o StrictHostKeyChecking=accept-new \
                             -i "$SSH_KEY" \
                             inframind-images.tar \
-                            ubuntu@3.27.81.179:/home/ubuntu/
+                            ubuntu@32.236.200.32:/home/ubuntu/
 
                         echo "Docker images transferred successfully!"
                     '''
@@ -124,3 +124,4 @@ pipeline {
         }
     }
 }
+
